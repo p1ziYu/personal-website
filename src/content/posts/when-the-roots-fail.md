@@ -4,6 +4,7 @@ published: 2026-10-21
 description: 2026 年 10 月 21 日，PHP、Node、Go、Java 与整个 CA 信任链在同一天起火——一场全栈灾难的完整复盘。
 tags: [安全, 运维, 供应链]
 category: 技术
+image: "api"
 draft: false
 ---
 
