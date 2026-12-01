@@ -499,8 +499,8 @@ const managerConfigStr = JSON.stringify({
 
                 loadTrack(startIndex, false);
 
-                // 断点续播 + 自动播放（被浏览器拦截时，改为用户首次交互时开始）
-                var wantAutoplay = !!config.autoplay || (savedPlayback && savedPlayback.wasPlaying);
+                // 自动播放（默认关闭；仅当配置 autoplay 为 true 时才尝试，断点续播不再自动开始）
+                var wantAutoplay = !!config.autoplay;
                 if (wantAutoplay) {
                     var interactHandler = null;
                     var clearInteractHandler = function () {

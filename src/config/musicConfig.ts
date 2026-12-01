@@ -18,7 +18,7 @@ export const musicPlayerConfig: MusicPlayerConfig = {
 	playMode: "list",
 
 	// 是否尝试自动播放（注意：浏览器会拦截用户交互前的自动播放，首次访问可能需要手动点一次）
-	autoplay: true,
+	autoplay: false,
 
 	// 是否显启用歌词
 	showLyrics: false,

@@ -103,16 +103,6 @@ const i18nDataStr = JSON.stringify(i18nData);
 		id="player-mini"
 		class="mini-mode-container items-center gap-2 px-2.5 py-1.5 rounded-full bg-(--card-bg)/90 dark:bg-(--card-bg)/85 backdrop-blur-md border border-black/10 dark:border-white/10 shadow-lg hidden"
 	>
-		<!-- Dedicated Mini Drag Handle -->
-		<div
-			class="drag-handle drag-handle-mini cursor-grab active:cursor-grabbing p-1 text-neutral-400 hover:text-(--primary) touch-none flex items-center justify-center rounded-full transition-colors"
-			title={i18n(I18nKey.musicDrag, uiLang)}
-			aria-label={i18n(I18nKey.musicDrag, uiLang)}
-			role="button"
-			tabindex="0"
-		>
-			<Icon name="material-symbols:drag-indicator" class="text-base" aria-hidden="true" />
-		</div>
 
 		<!-- Mini Rotating Cover -->
 		<div class="w-7 h-7 rounded-full overflow-hidden bg-(--primary)/10 shrink-0 relative flex items-center justify-center border border-white/60 dark:border-neutral-700 shadow-xs">
@@ -159,15 +149,8 @@ const i18nDataStr = JSON.stringify(i18nData);
 	>
 		<!-- Top Bar: Drag Handle Strip + Utility Buttons -->
 		<div class="flex items-center justify-between gap-1 select-none border-b border-black/5 dark:border-white/5 pb-1.5 -mx-1 px-1">
-			<!-- Dedicated Drag Handle Strip -->
-			<div
-				class="drag-handle drag-handle-expanded flex-1 flex items-center gap-1.5 cursor-grab active:cursor-grabbing text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200 touch-none py-0.5 select-none"
-				title={i18n(I18nKey.musicDrag, uiLang)}
-				aria-label={i18n(I18nKey.musicDrag, uiLang)}
-				role="button"
-				tabindex="0"
-			>
-				<Icon name="material-symbols:drag-indicator" class="text-base" aria-hidden="true" />
+			<!-- Player title (pinned bottom-left, no longer draggable) -->
+			<div class="flex-1 flex items-center gap-1.5 text-neutral-400 py-0.5 select-none">
 				<span class="text-xs font-semibold tracking-wider uppercase opacity-75">{i18n(I18nKey.music, uiLang)}</span>
 			</div>
 
@@ -424,87 +407,19 @@ const i18nDataStr = JSON.stringify(i18nData);
 	}
 
 	function restorePosition() {
+		// Pinned to the bottom-left corner; ignore and clear any previously dragged position
+		try { localStorage.removeItem(STORAGE_POS_KEY); } catch (e) {}
 		var isSmall = window.innerWidth < 768;
-		var savedPos = null;
-		try {
-			var raw = localStorage.getItem(STORAGE_POS_KEY);
-			if (raw) savedPos = JSON.parse(raw);
-		} catch (e) {}
-
 		var rect = player.getBoundingClientRect();
 		var w = rect.width || (isSmall ? 180 : 320);
 		var h = rect.height || (isSmall ? 44 : 140);
-
-		if (savedPos && typeof savedPos.x === "number" && typeof savedPos.y === "number") {
-			var clamped = clampPosition(savedPos.x, savedPos.y, w, h);
-			applyCoordinates(clamped.x, clamped.y);
-		} else {
-			// Default: bottom-left corner with safe-area spacing
-			var defaultX = isSmall ? 16 : 20;
-			var defaultY = Math.max(12, window.innerHeight - h - (isSmall ? 20 : 24));
-			var clampedDefault = clampPosition(defaultX, defaultY, w, h);
-			applyCoordinates(clampedDefault.x, clampedDefault.y);
-		}
+		var defaultX = isSmall ? 16 : 20;
+		var defaultY = Math.max(12, window.innerHeight - h - (isSmall ? 20 : 24));
+		var clampedDefault = clampPosition(defaultX, defaultY, w, h);
+		applyCoordinates(clampedDefault.x, clampedDefault.y);
 		player.style.visibility = "visible";
 	}
 
-	function bindDragHandle(handle) {
-		if (!handle) return;
-
-		handle.addEventListener("pointerdown", function (e) {
-			if (e.button !== 0) return;
-			if (e.target.closest("button, input, select, textarea, a")) return;
-
-			isDragging = true;
-			activePointerId = e.pointerId;
-			try {
-				handle.setPointerCapture(e.pointerId);
-			} catch (_) {}
-
-			startPointerX = e.clientX;
-			startPointerY = e.clientY;
-			var rect = player.getBoundingClientRect();
-			startElemX = rect.left;
-			startElemY = rect.top;
-
-			player.classList.add("is-dragging");
-		});
-
-		handle.addEventListener("pointermove", function (e) {
-			if (!isDragging || e.pointerId !== activePointerId) return;
-			var dx = e.clientX - startPointerX;
-			var dy = e.clientY - startPointerY;
-			var rect = player.getBoundingClientRect();
-			var clamped = clampPosition(startElemX + dx, startElemY + dy, rect.width, rect.height);
-			applyCoordinates(clamped.x, clamped.y);
-		});
-
-		function onPointerUp(e) {
-			if (!isDragging || e.pointerId !== activePointerId) return;
-			isDragging = false;
-			player.classList.remove("is-dragging");
-			try {
-				handle.releasePointerCapture(e.pointerId);
-			} catch (_) {}
-			activePointerId = null;
-
-			var rect = player.getBoundingClientRect();
-			try {
-				localStorage.setItem(STORAGE_POS_KEY, JSON.stringify({
-					x: Math.round(rect.left),
-					y: Math.round(rect.top)
-				}));
-			} catch (_) {}
-		}
-
-		handle.addEventListener("pointerup", onPointerUp);
-		handle.addEventListener("pointercancel", onPointerUp);
-	}
-
-	var dragHandles = player.querySelectorAll(".drag-handle");
-	for (var i = 0; i < dragHandles.length; i++) {
-		bindDragHandle(dragHandles[i]);
-	}
 
 	// ── Collapse / Expand Mode ───────────────────────────────
 	function setCollapsedState(collapsed, save) {
